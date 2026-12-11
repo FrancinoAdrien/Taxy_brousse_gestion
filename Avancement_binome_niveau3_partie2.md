@@ -232,7 +232,7 @@ réservations partagées entre tous les agents ; aucun test automatisé.
 
 ## Étape 6 : Jalon final du niveau 3 et démonstration
 
-- [ ] Dépôt Git propre, avec un historique de commits lisible
+- [x] Dépôt Git propre, avec un historique de commits lisible
 - [x] `README` à jour (installation, lancement, comptes de démonstration)
 - [x] `schema.sql` et `seed.sql` à jour
 - [x] Note de recherche complète, sources incluses
@@ -253,8 +253,7 @@ Chaque point a été rejoué sans erreur le 11.12.2026 (voir étape 5 de la part
 alertes (une en retard, un départ presque complet). La répétition devant l'enseignant
 reste à faire par le binôme.
 
-**Adresse du dernier commit : À préciser après l'envoi du niveau 3** (dernier commit connu,
-niveau 2 : https://github.com/FrancinoAdrien/Taxy_brousse_gestion/commit/44e258b)
+**Adresse du dernier commit : https://github.com/FrancinoAdrien/Taxy_brousse_gestion/commit/5fdc476** (« Complet: niveau 3 »)
 
 ---
 

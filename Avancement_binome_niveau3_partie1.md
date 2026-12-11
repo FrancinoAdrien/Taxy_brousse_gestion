@@ -223,7 +223,7 @@ avec des requêtes HTTP conservant les cookies et dans le navigateur.
 
 ## Étape 6 : Jalon de la partie 1
 
-- [ ] Dépôt Git propre, avec un historique de commits lisible
+- [x] Dépôt Git propre, avec un historique de commits lisible
 - [x] `README` à jour (installation, lancement, comptes de démonstration, méthode d'envoi des e-mails)
 - [x] `schema.sql` et `seed.sql` à jour
 - [x] Les trois fonctions (mot de passe oublié, vérification de l'e-mail, journal) présentables en démonstration
@@ -231,11 +231,10 @@ avec des requêtes HTTP conservant les cookies et dans le navigateur.
 Remarques : le `README` liste maintenant les trois comptes de démonstration créés par
 `seed.sql` (administrateur, gestionnaire, agent de guichet) et explique l'envoi réel ou
 simulé des e-mails. Pour une base déjà existante, le script séparé
-`database/migrations/niveau3.sql` ajoute les colonnes et tables du niveau 3. Le commit et
-l'envoi sur le dépôt restent à faire par le binôme.
+`database/migrations/niveau3.sql` ajoute les colonnes et tables du niveau 3. Le niveau 3 est
+envoyé sur le dépôt (commit « Complet: niveau 3 »).
 
-**Adresse du dernier commit : À préciser après l'envoi du niveau 3** (dernier commit connu,
-niveau 2 : https://github.com/FrancinoAdrien/Taxy_brousse_gestion/commit/44e258b)
+**Adresse du dernier commit : https://github.com/FrancinoAdrien/Taxy_brousse_gestion/commit/5fdc476** (« Complet: niveau 3 »)
 
 ---
 
