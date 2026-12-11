@@ -9,14 +9,15 @@ class User
     public static function all(): array
     {
         return Database::getConnection()
-            ->query('SELECT id, name, email, role, created_at FROM users ORDER BY name')
+            ->query('SELECT id, name, email, role, created_at, email_verified_at FROM users ORDER BY name')
             ->fetchAll();
     }
 
     public static function find(int $id): ?array
     {
         $stmt = Database::getConnection()->prepare(
-            'SELECT id, name, email, role, created_at FROM users WHERE id = :id'
+            'SELECT id, name, email, role, created_at, email_verified_at, pending_email, locale, notifications_enabled
+             FROM users WHERE id = :id'
         );
         $stmt->execute(['id' => $id]);
         return $stmt->fetch() ?: null;
@@ -31,7 +32,8 @@ class User
 
     public static function emailExists(string $email, ?int $exceptId = null): bool
     {
-        $sql = 'SELECT COUNT(*) FROM users WHERE email = :email';
+        // Une adresse en attente de confirmation chez un autre compte est aussi consideree comme prise.
+        $sql = 'SELECT COUNT(*) FROM users WHERE (email = :email OR pending_email = :email)';
         $params = ['email' => $email];
         if ($exceptId !== null) {
             $sql .= ' AND id != :id';
@@ -110,5 +112,60 @@ class User
     {
         $stmt = Database::getConnection()->prepare('DELETE FROM users WHERE id = :id');
         $stmt->execute(['id' => $id]);
+    }
+
+    /**
+     * Enregistre un jeton de verification d'e-mail (hash uniquement), valable 24 h.
+     * $pendingEmail : nouvelle adresse a confirmer (null = verification de l'adresse actuelle).
+     */
+    public static function setEmailToken(int $id, string $tokenHash, ?string $pendingEmail): void
+    {
+        $stmt = Database::getConnection()->prepare(
+            "UPDATE users SET email_token_hash = :hash, email_token_expires_at = datetime('now', '+24 hours'),
+                    pending_email = :pending, updated_at = CURRENT_TIMESTAMP
+             WHERE id = :id"
+        );
+        $stmt->execute(['hash' => $tokenHash, 'pending' => $pendingEmail, 'id' => $id]);
+    }
+
+    public static function findByValidEmailTokenHash(string $tokenHash): ?array
+    {
+        $stmt = Database::getConnection()->prepare(
+            'SELECT * FROM users WHERE email_token_hash = :hash AND email_token_expires_at > CURRENT_TIMESTAMP'
+        );
+        $stmt->execute(['hash' => $tokenHash]);
+        return $stmt->fetch() ?: null;
+    }
+
+    /**
+     * Confirme l'adresse : si une nouvelle adresse etait en attente, elle remplace l'ancienne
+     * seulement maintenant. Le jeton est efface (usage unique).
+     */
+    public static function confirmEmail(int $id): void
+    {
+        $stmt = Database::getConnection()->prepare(
+            'UPDATE users SET email = COALESCE(pending_email, email), pending_email = NULL,
+                    email_verified_at = CURRENT_TIMESTAMP, email_token_hash = NULL,
+                    email_token_expires_at = NULL, updated_at = CURRENT_TIMESTAMP
+             WHERE id = :id'
+        );
+        $stmt->execute(['id' => $id]);
+    }
+
+    public static function updateName(int $id, string $name): void
+    {
+        $stmt = Database::getConnection()->prepare(
+            'UPDATE users SET name = :name, updated_at = CURRENT_TIMESTAMP WHERE id = :id'
+        );
+        $stmt->execute(['name' => $name, 'id' => $id]);
+    }
+
+    public static function updatePreferences(int $id, string $locale, bool $notifications): void
+    {
+        $stmt = Database::getConnection()->prepare(
+            'UPDATE users SET locale = :locale, notifications_enabled = :notif, updated_at = CURRENT_TIMESTAMP
+             WHERE id = :id'
+        );
+        $stmt->execute(['locale' => $locale, 'notif' => $notifications ? 1 : 0, 'id' => $id]);
     }
 }

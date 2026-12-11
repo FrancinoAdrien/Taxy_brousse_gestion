@@ -2,7 +2,7 @@
   <h1 class="h3 mb-0"><?= htmlspecialchars($customer['last_name'] . ' ' . $customer['first_name']) ?></h1>
   <div>
     <a href="/clients/<?= $customer['id'] ?>/modifier" class="btn btn-outline-secondary">Modifier</a>
-    <form method="post" action="/clients/<?= $customer['id'] ?>/supprimer" class="d-inline" onsubmit="return confirm('Supprimer ce client ? Cette action est definitive.');">
+    <form method="post" action="/clients/<?= $customer['id'] ?>/supprimer" class="d-inline" onsubmit="return confirm('Placer ce client dans la corbeille ? Il pourra etre restaure.');">
       <?= $csrfField ?>
       <button type="submit" class="btn btn-outline-danger">Supprimer</button>
     </form>

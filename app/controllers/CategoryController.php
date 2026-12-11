@@ -4,9 +4,11 @@ namespace App\Controllers;
 
 use App\Core\Csrf;
 use App\Core\Flash;
+use App\Core\Idempotency;
 use App\Core\Middleware;
 use App\Core\Validator;
 use App\Core\View;
+use App\Models\AuditLog;
 use App\Models\Category;
 use Flight;
 
@@ -57,12 +59,19 @@ class CategoryController
             return;
         }
 
+        if ($previous = Idempotency::previous($data['_idempotency'] ?? null)) {
+            Flash::success('Cette compagnie avait deja ete enregistree.');
+            Flight::redirect($previous);
+            return;
+        }
+
         if ($v->fails()) {
             View::render('categories/form', ['title' => 'Nouvelle compagnie', 'category' => $data, 'errors' => $v->errors()]);
             return;
         }
 
         $id = Category::create($data);
+        Idempotency::remember($data['_idempotency'] ?? null, '/compagnies/' . $id);
         Flash::success('Compagnie creee avec succes.');
         Flight::redirect('/compagnies/' . $id);
     }
@@ -122,7 +131,8 @@ class CategoryController
             return;
         }
 
-        if (!Category::find($id)) {
+        $category = Category::find($id);
+        if (!$category) {
             Flight::notFound();
             return;
         }
@@ -134,7 +144,8 @@ class CategoryController
         }
 
         Category::delete($id);
-        Flash::success('Compagnie supprimee.');
+        AuditLog::record('record_trashed', 'compagnies', $id, $category['name']);
+        Flash::success('Compagnie placee dans la corbeille (restauration possible depuis la corbeille).');
         Flight::redirect('/compagnies');
     }
 

@@ -2,7 +2,7 @@
 
 Application web de gestion pour une compagnie de taxi-brousse (clients/passagers,
 compagnies de transport, trajets, reservations), realisee pour le cahier des charges
-ITUniversity "Application de gestion" (travail en binome, niveau 2 "complet").
+ITUniversity "Application de gestion" (travail en binome, niveaux 1 a 3).
 
 Stack : **PHP 8 + [FlightPHP](https://flightphp.com/)** (micro-framework, routeur +
 rendu de vues), **SQLite** (PDO), **Bootstrap 5** (CDN) pour l'interface,
@@ -46,12 +46,19 @@ Ce script recree `database/database.sqlite` a partir de `database/schema.sql`
 (structure) puis `database/seed.sql` (jeu de donnees de demonstration). A relancer
 a chaque fois qu'on veut repartir d'une base propre.
 
-Pour que "mot de passe oublie" envoie un vrai e-mail, renseigner dans `.env` les
-variables `MAIL_*` avec un compte SMTP (ex : Gmail + un
-[mot de passe d'application a 16 caracteres](https://myaccount.google.com/apppasswords),
-a ne jamais utiliser avec le mot de passe principal du compte). Sans configuration SMTP
-(ou en local, `APP_DEBUG=true`), le lien de reinitialisation est affiche directement a
-l'ecran apres la demande, pour pouvoir tester le parcours sans boite mail reelle.
+Base existante creee avant le niveau 3 : au lieu de tout recreer, on peut appliquer le
+script separe `database/migrations/niveau3.sql` (ajout des colonnes et tables du niveau 3).
+
+### Envoi des e-mails (mot de passe oublie, verification d'adresse, notifications)
+
+- **Envoi reel** : renseigner dans `.env` les variables `MAIL_*` avec un compte SMTP (ex :
+  Gmail + un [mot de passe d'application a 16 caracteres](https://myaccount.google.com/apppasswords),
+  a ne jamais utiliser avec le mot de passe principal du compte).
+- **Envoi simule** : en local (`APP_DEBUG=true`), chaque e-mail est aussi ecrit dans
+  `storage/logs/mail.log` (ignore par Git). On y copie le lien de reinitialisation ou de
+  verification pour tester sans boite mail. Si `MAIL_USERNAME` est vide, seul ce fichier est
+  utilise. Le lien n'est jamais affiche a l'ecran, pour que le message soit identique que le
+  compte existe ou non.
 
 Lancer le serveur de developpement PHP (document root = `public/`) :
 
@@ -63,12 +70,17 @@ Ouvrir http://localhost:8000 — vous serez redirige vers la page de connexion.
 
 ## Comptes de demonstration
 
-Le jeu de donnees (`database/seed.sql`) cree trois comptes, mot de passe **`Demo1234!`**
-pour les trois :
+Le jeu de donnees (`database/seed.sql`) cree trois comptes (adresses deja verifiees),
+mot de passe **`Demo1234!`** pour les trois :
 
 | E-mail                        | Role            | mdp |
 |--------------------------------|-----------------|-----------|
 | admin@taxibrousse.mg           | administrateur  | Demo1234! |
+| gestionnaire@taxibrousse.mg    | gestionnaire    | Demo1234! |
+| guichet@taxibrousse.mg         | utilisateur     | Demo1234! |
+
+Il cree aussi deux reservations de demonstration qui declenchent les alertes du tableau
+de bord (une reservation en retard, un depart presque complet).
 
 
 Vous pouvez aussi creer un nouveau compte via `/inscription` (cree automatiquement un
@@ -117,9 +129,37 @@ docs/
   etats vides explicites sur chaque liste.
 - Gestion des comptes et des roles reservee a l'administrateur (`/comptes`).
 
-Non couvert (niveau 3, hors perimetre convenu) : corbeille / suppression logique,
-journal des actions (AuditLog). La reinitialisation de mot de passe par e-mail (egalement
-listee en niveau 3) a ete ajoutee en plus du socle niveau 2.
+## Fonctionnalites (niveau 3)
+
+- Mot de passe oublie : jeton aleatoire stocke hache, valable 1 h, a usage unique ; message
+  identique que le compte existe ou non ; limite de 3 demandes par compte et 10 par adresse IP
+  sur 15 minutes.
+- Verification de l'adresse e-mail : lien envoye a l'inscription (valable 24 h), renvoi
+  depuis le profil, acces aux donnees bloque tant que l'adresse n'est pas verifiee ; un
+  changement d'adresse n'est applique qu'apres confirmation de la nouvelle adresse.
+- Journal des actions sensibles (`/admin/journal`, administrateur) : connexions echouees,
+  reinitialisations, verifications, changements de role, suppressions, restaurations,
+  changements de statut ; filtres par action, utilisateur et dates ; pagination.
+- Historique des statuts de chaque reservation (affiche dans le detail) et transitions
+  controlees cote serveur : `en_attente` -> `confirmee`/`annulee` ; `confirmee` -> `terminee`
+  (tous) ou `annulee` (gestionnaire, administrateur) ; `annulee` et `terminee` sont finaux.
+- Corbeille (`/corbeille`, gestionnaire et administrateur) : suppression logique
+  (`deleted_at`) des clients, compagnies, trajets et reservations, restauration, suppression
+  definitive reservee a l'administrateur.
+- Alertes du tableau de bord : places presque epuisees (3 places restantes ou moins pour un
+  depart a venir) et reservations en retard, avec lien vers la liste filtree.
+- Preferences enregistrees en base : langue (francais / anglais pour les libelles principaux)
+  et notifications par e-mail des changements de statut.
+- Perte de connexion : bandeau hors ligne, test du serveur avant chaque envoi, message et
+  bouton "Reessayer" sans perdre la saisie, identifiant unique par formulaire pour eviter les
+  doublons.
+
+### Fonctions non terminees ou limitees
+
+- Tri par colonne cliquable et recherche avec delai de declenchement (niveau 2) : non faits.
+- Traduction anglaise limitee aux libelles principaux (menu, tableau de bord, profil,
+  messages hors ligne) ; les formulaires et messages de validation restent en francais.
+- Aucun test automatise.
 
 ## Demonstration suggeree
 
@@ -128,7 +168,8 @@ listee en niveau 3) a ete ajoutee en plus du socle niveau 2.
 3. Filtrer la liste des trajets par compagnie.
 4. Essayer d'acceder a `/comptes` (action interdite &rarr; page 403).
 5. Se connecter avec `gestionnaire@taxibrousse.mg`, consulter le tableau de bord.
-6. Supprimer un client sans reservation, avec confirmation.
+6. Supprimer un client sans reservation (il part dans la corbeille), puis le restaurer depuis `/corbeille`.
+7. Se connecter avec `admin@taxibrousse.mg` et consulter `/admin/journal`.
 
 ## Documentation complementaire
 

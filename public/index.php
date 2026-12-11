@@ -8,6 +8,7 @@
 
 require __DIR__ . '/../vendor/autoload.php';
 
+use App\Controllers\AuditLogController;
 use App\Controllers\AuthController;
 use App\Controllers\CategoryController;
 use App\Controllers\CustomerController;
@@ -15,6 +16,7 @@ use App\Controllers\DashboardController;
 use App\Controllers\OrderController;
 use App\Controllers\ProductController;
 use App\Controllers\ProfileController;
+use App\Controllers\TrashController;
 use App\Controllers\UserController;
 use App\Core\Auth;
 use App\Core\View;
@@ -44,6 +46,8 @@ $categories = new CategoryController();
 $products = new ProductController();
 $orders = new OrderController();
 $users = new UserController();
+$trash = new TrashController();
+$journal = new AuditLogController();
 
 // --- Accueil : redirige selon le role (pas de tableau de bord pour un simple agent) ---
 Flight::route('GET /', function () use ($dashboard) {
@@ -68,11 +72,20 @@ Flight::route('GET /mot-de-passe-oublie', [$auth, 'forgotPasswordForm']);
 Flight::route('POST /mot-de-passe-oublie', [$auth, 'forgotPassword']);
 Flight::route('GET /reinitialiser-mot-de-passe/@token:[a-f0-9]{64}', [$auth, 'resetPasswordForm']);
 Flight::route('POST /reinitialiser-mot-de-passe/@token:[a-f0-9]{64}', [$auth, 'resetPassword']);
+Flight::route('GET /verifier-email/@token:[a-f0-9]{64}', [$auth, 'verifyEmail']);
+Flight::route('POST /verifier-email/renvoyer', [$auth, 'resendVerification']);
+
+// --- Test de connexion au serveur (utilise par app.js avant chaque envoi de formulaire) ---
+Flight::route('GET /ping', function () {
+    header('Cache-Control: no-store');
+    echo 'ok';
+});
 
 // --- Profil (tous les roles connectes) ---
 Flight::route('GET /profil', [$profile, 'show']);
 Flight::route('POST /profil', [$profile, 'updateProfile']);
 Flight::route('POST /profil/mot-de-passe', [$profile, 'updatePassword']);
+Flight::route('POST /profil/preferences', [$profile, 'updatePreferences']);
 
 // --- Tableau de bord (gestionnaire, administrateur) ---
 Flight::route('GET /tableau-de-bord', [$dashboard, 'index']);
@@ -117,8 +130,20 @@ Flight::route('GET /comptes', [$users, 'index']);
 Flight::route('POST /comptes/@id:[0-9]+/role', [$users, 'updateRole']);
 Flight::route('POST /comptes/@id:[0-9]+/supprimer', [$users, 'destroy']);
 
+// --- Corbeille (gestionnaire, administrateur ; suppression definitive : administrateur) ---
+Flight::route('GET /corbeille', [$trash, 'index']);
+Flight::route('POST /corbeille/@type:[a-z]+/@id:[0-9]+/restaurer', [$trash, 'restore']);
+Flight::route('POST /corbeille/@type:[a-z]+/@id:[0-9]+/supprimer', [$trash, 'purge']);
+
+// --- Journal des actions sensibles (administrateur) ---
+Flight::route('GET /admin/journal', [$journal, 'index']);
+
 // --- Page introuvable (adresse inexistante) ---
 Flight::map('notFound', function () {
+    // Statut 404 fixe des deux facons : via la reponse Flight (sinon ecrase en 200 quand
+    // notFound() est appele depuis une route existante, ex. /clients/9999) et via PHP
+    // (adresse inconnue : la page est envoyee directement, hors reponse Flight).
+    Flight::response()->status(404);
     http_response_code(404);
     View::render('errors/404', ['title' => 'Page introuvable']);
 });

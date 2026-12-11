@@ -15,10 +15,28 @@
       <?php endforeach; ?>
     </select>
   </div>
+  <div class="col-sm-4 col-md-3">
+    <label for="date" class="visually-hidden">Date du voyage</label>
+    <input type="date" name="date" id="date" class="form-control" value="<?= htmlspecialchars($date) ?>" title="Date du voyage">
+  </div>
+  <?php if ($trajet): ?><input type="hidden" name="trajet" value="<?= (int) $trajet ?>"><?php endif; ?>
+  <?php if ($retard): ?><input type="hidden" name="retard" value="1"><?php endif; ?>
   <div class="col-auto">
     <button type="submit" class="btn btn-outline-secondary">Filtrer</button>
   </div>
 </form>
+
+<?php if ($retard || $trajet): ?>
+<div class="alert alert-info d-flex justify-content-between align-items-center" role="status">
+  <span>
+    <span aria-hidden="true">&#9888;</span>
+    Filtre actif :
+    <?= $retard ? 'reservations en retard (date passee, statut "en attente" ou "confirmee")' : '' ?>
+    <?= $trajet ? 'trajet ' . htmlspecialchars($trajetInfo['name'] ?? ('#' . $trajet)) : '' ?>
+  </span>
+  <a href="/reservations" class="btn btn-sm btn-outline-secondary">Retirer les filtres</a>
+</div>
+<?php endif; ?>
 
 <?php if (empty($result['data'])): ?>
   <div class="text-center py-5 text-muted"><p class="mb-0">Aucune reservation trouvee.</p></div>
@@ -42,5 +60,7 @@
     </tbody>
   </table>
 </div>
-<?= pagination_links($result, '/reservations', ['q' => $search, 'statut' => $status]) ?>
+<?= pagination_links($result, '/reservations', array_filter([
+    'q' => $search, 'statut' => $status, 'date' => $date, 'trajet' => $trajet, 'retard' => $retard ? 1 : null,
+])) ?>
 <?php endif; ?>

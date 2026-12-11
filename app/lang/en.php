@@ -1,0 +1,53 @@
+<?php
+
+// Main interface labels in English.
+return [
+    'app.name' => 'Taxi-Brousse Manager',
+    'app.footer' => 'Taxi-Brousse Manager - ITUniversity project',
+    'nav.customers' => 'Customers',
+    'nav.products' => 'Routes',
+    'nav.categories' => 'Companies',
+    'nav.orders' => 'Bookings',
+    'nav.dashboard' => 'Dashboard',
+    'nav.users' => 'Accounts',
+    'nav.trash' => 'Trash',
+    'nav.journal' => 'Audit log',
+    'nav.hello' => 'Hello, %s',
+    'nav.logout' => 'Log out',
+    'nav.login' => 'Log in',
+    'nav.register' => 'Sign up',
+
+    'dashboard.title' => 'Dashboard',
+    'dashboard.customers' => 'Registered customers',
+    'dashboard.orders' => 'Total bookings',
+    'dashboard.revenue' => 'Revenue (excluding cancellations)',
+    'dashboard.upcoming' => 'Upcoming departures',
+    'dashboard.revenue_chart' => 'Revenue over the last 6 months',
+    'dashboard.top_products' => 'Best-selling routes',
+    'dashboard.alerts' => 'Alerts',
+    'dashboard.no_alert' => 'No alert: everything is in order.',
+    'dashboard.alert_low_seats' => 'Almost full: %s on %s (%d seat(s) left out of %d)',
+    'dashboard.alert_late' => '%d late booking(s): travel date has passed but still "pending" or "confirmed"',
+    'dashboard.see_list' => 'See the list',
+
+    'profile.title' => 'My profile',
+    'profile.info' => 'Information',
+    'profile.password' => 'Change password',
+    'profile.preferences' => 'Preferences',
+    'profile.language' => 'Interface language',
+    'profile.notifications' => 'Email me when the status of one of my bookings changes',
+    'profile.save' => 'Save',
+    'profile.email_status' => 'Email address verification',
+    'profile.email_verified' => 'Address verified',
+    'profile.email_not_verified' => 'Address not verified: customers, routes and bookings are blocked until you click the link sent by email.',
+    'profile.email_pending' => 'Pending change: a confirmation link was sent to %s. The current address stays in use until it is confirmed.',
+    'profile.resend' => 'Resend the verification link',
+
+    'trash.title' => 'Trash',
+    'journal.title' => 'Audit log',
+
+    'offline.banner' => 'You are offline. Your input is kept and can be sent once the connection is back.',
+    'offline.failed' => 'Could not send: the connection to the server failed. Your input has been kept.',
+    'offline.retry' => 'Retry',
+    'offline.sending' => 'Please wait...',
+];

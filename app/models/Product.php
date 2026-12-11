@@ -11,7 +11,7 @@ class Product
         return Database::getConnection()
             ->query('SELECT p.*, c.name AS category_name FROM products p
                       JOIN categories c ON c.id = p.category_id
-                      WHERE p.is_active = 1 ORDER BY p.name')
+                      WHERE p.is_active = 1 AND p.deleted_at IS NULL ORDER BY p.name')
             ->fetchAll();
     }
     
@@ -20,7 +20,7 @@ class Product
         $pdo = Database::getConnection();
         $offset = max(0, ($page - 1) * $perPage);
 
-        $conditions = [];
+        $conditions = ['p.deleted_at IS NULL'];
         $params = [];
         if ($search !== '') {
             $conditions[] = '(p.name LIKE :s OR p.departure_city LIKE :s OR p.arrival_city LIKE :s)';
@@ -61,7 +61,7 @@ class Product
         $stmt = Database::getConnection()->prepare(
             'SELECT p.*, c.name AS category_name FROM products p
              JOIN categories c ON c.id = p.category_id
-             WHERE p.id = :id'
+             WHERE p.id = :id AND p.deleted_at IS NULL'
         );
         $stmt->execute(['id' => $id]);
         return $stmt->fetch() ?: null;
@@ -112,16 +112,101 @@ class Product
         ]);
     }
 
+    /** Suppression logique : le trajet part dans la corbeille (niveau 3). */
     public static function delete(int $id): void
     {
-        $stmt = Database::getConnection()->prepare('DELETE FROM products WHERE id = :id');
+        $stmt = Database::getConnection()->prepare('UPDATE products SET deleted_at = CURRENT_TIMESTAMP WHERE id = :id');
         $stmt->execute(['id' => $id]);
     }
 
+    /** Lignes de reservations actives (hors corbeille) : bloquent la mise a la corbeille du trajet. */
     public static function hasOrderLines(int $id): bool
+    {
+        $stmt = Database::getConnection()->prepare(
+            'SELECT COUNT(*) FROM order_lines ol JOIN orders o ON o.id = ol.order_id
+             WHERE ol.product_id = :id AND o.deleted_at IS NULL'
+        );
+        $stmt->execute(['id' => $id]);
+        return (int) $stmt->fetchColumn() > 0;
+    }
+
+    /** Seuil fixe de l'alerte "places presque epuisees" (niveau 3). */
+    public const LOW_SEATS_THRESHOLD = 3;
+
+    /**
+     * Alerte calculee en base : departs a venir dont les places restantes (capacite du vehicule
+     * moins places reservees hors annulations et hors corbeille) sont sous le seuil.
+     */
+    public static function lowSeatAlerts(int $threshold = self::LOW_SEATS_THRESHOLD): array
+    {
+        $stmt = Database::getConnection()->prepare(
+            "SELECT p.id, p.name, p.seats_available, o.travel_date,
+                    p.seats_available - COALESCE(SUM(ol.quantity), 0) AS places_restantes
+             FROM products p
+             JOIN order_lines ol ON ol.product_id = p.id
+             JOIN orders o ON o.id = ol.order_id
+             WHERE o.status != 'annulee'
+               AND o.deleted_at IS NULL
+               AND o.travel_date >= date('now')
+               AND p.is_active = 1
+               AND p.deleted_at IS NULL
+             GROUP BY p.id, p.name, p.seats_available, o.travel_date
+             HAVING places_restantes <= :threshold
+             ORDER BY o.travel_date, places_restantes"
+        );
+        $stmt->bindValue('threshold', $threshold, \PDO::PARAM_INT);
+        $stmt->execute();
+        return $stmt->fetchAll();
+    }
+
+    // --- Corbeille (niveau 3) ---
+
+    public static function trashed(): array
+    {
+        return Database::getConnection()->query(
+            'SELECT p.id, p.name AS label, c.name AS category_name, p.deleted_at
+             FROM products p JOIN categories c ON c.id = p.category_id
+             WHERE p.deleted_at IS NOT NULL ORDER BY p.deleted_at DESC'
+        )->fetchAll();
+    }
+
+    public static function findTrashed(int $id): ?array
+    {
+        $stmt = Database::getConnection()->prepare('SELECT * FROM products WHERE id = :id AND deleted_at IS NOT NULL');
+        $stmt->execute(['id' => $id]);
+        return $stmt->fetch() ?: null;
+    }
+
+    public static function restoreBlocker(int $id): ?string
+    {
+        $stmt = Database::getConnection()->prepare(
+            'SELECT COUNT(*) FROM products p JOIN categories c ON c.id = p.category_id
+             WHERE p.id = :id AND c.deleted_at IS NOT NULL'
+        );
+        $stmt->execute(['id' => $id]);
+        return (int) $stmt->fetchColumn() > 0
+            ? 'la compagnie de ce trajet est dans la corbeille : restaurez-la d\'abord.'
+            : null;
+    }
+
+    public static function restore(int $id): void
+    {
+        $stmt = Database::getConnection()->prepare('UPDATE products SET deleted_at = NULL WHERE id = :id');
+        $stmt->execute(['id' => $id]);
+    }
+
+    public static function purgeBlocker(int $id): ?string
     {
         $stmt = Database::getConnection()->prepare('SELECT COUNT(*) FROM order_lines WHERE product_id = :id');
         $stmt->execute(['id' => $id]);
-        return (int) $stmt->fetchColumn() > 0;
+        return (int) $stmt->fetchColumn() > 0
+            ? 'ce trajet figure encore dans des reservations (actives ou dans la corbeille).'
+            : null;
+    }
+
+    public static function forceDelete(int $id): void
+    {
+        $stmt = Database::getConnection()->prepare('DELETE FROM products WHERE id = :id');
+        $stmt->execute(['id' => $id]);
     }
 }

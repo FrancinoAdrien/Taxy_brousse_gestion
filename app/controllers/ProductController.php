@@ -4,9 +4,11 @@ namespace App\Controllers;
 
 use App\Core\Csrf;
 use App\Core\Flash;
+use App\Core\Idempotency;
 use App\Core\Middleware;
 use App\Core\Validator;
 use App\Core\View;
+use App\Models\AuditLog;
 use App\Models\Category;
 use App\Models\Product;
 use Flight;
@@ -67,6 +69,12 @@ class ProductController
             return;
         }
 
+        if ($previous = Idempotency::previous($data['_idempotency'] ?? null)) {
+            Flash::success('Ce trajet avait deja ete enregistre.');
+            Flight::redirect($previous);
+            return;
+        }
+
         if ($v->fails()) {
             View::render('products/form', [
                 'title' => 'Nouveau trajet', 'product' => $data, 'errors' => $v->errors(), 'categories' => Category::all(),
@@ -76,6 +84,7 @@ class ProductController
 
         $data['is_active'] = isset($data['is_active']);
         $id = Product::create($data);
+        Idempotency::remember($data['_idempotency'] ?? null, '/trajets/' . $id);
         Flash::success('Trajet cree avec succes.');
         Flight::redirect('/trajets/' . $id);
     }
@@ -139,7 +148,8 @@ class ProductController
             return;
         }
 
-        if (!Product::find($id)) {
+        $product = Product::find($id);
+        if (!$product) {
             Flight::notFound();
             return;
         }
@@ -151,7 +161,8 @@ class ProductController
         }
 
         Product::delete($id);
-        Flash::success('Trajet supprime.');
+        AuditLog::record('record_trashed', 'trajets', $id, $product['name']);
+        Flash::success('Trajet place dans la corbeille (restauration possible depuis la corbeille).');
         Flight::redirect('/trajets');
     }
 

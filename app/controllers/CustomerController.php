@@ -4,9 +4,11 @@ namespace App\Controllers;
 
 use App\Core\Csrf;
 use App\Core\Flash;
+use App\Core\Idempotency;
 use App\Core\Middleware;
 use App\Core\Validator;
 use App\Core\View;
+use App\Models\AuditLog;
 use App\Models\Customer;
 use Flight;
 
@@ -65,6 +67,13 @@ class CustomerController
             return;
         }
 
+        // Nouvel essai du meme formulaire (apres une coupure reseau) : pas de doublon.
+        if ($previous = Idempotency::previous($data['_idempotency'] ?? null)) {
+            Flash::success('Ce client avait deja ete enregistre.');
+            Flight::redirect($previous);
+            return;
+        }
+
         if ($v->fails()) {
             View::render('customers/form', [
                 'title' => 'Nouveau client',
@@ -75,6 +84,7 @@ class CustomerController
         }
 
         $id = Customer::create($data);
+        Idempotency::remember($data['_idempotency'] ?? null, '/clients/' . $id);
         Flash::success('Client cree avec succes.');
         Flight::redirect('/clients/' . $id);
     }
@@ -134,19 +144,21 @@ class CustomerController
             return;
         }
 
-        if (!Customer::find($id)) {
+        $customer = Customer::find($id);
+        if (!$customer) {
             Flight::notFound();
             return;
         }
 
         if (Customer::hasOrders($id)) {
-            Flash::error('Impossible de supprimer : ce client a des reservations enregistrees.');
+            Flash::error('Impossible de supprimer : ce client a des reservations enregistrees (placez-les au prealable dans la corbeille).');
             Flight::redirect('/clients/' . $id);
             return;
         }
 
         Customer::delete($id);
-        Flash::success('Client supprime.');
+        AuditLog::record('record_trashed', 'clients', $id, $customer['last_name'] . ' ' . $customer['first_name']);
+        Flash::success('Client place dans la corbeille (restauration possible depuis la corbeille).');
         Flight::redirect('/clients');
     }
 

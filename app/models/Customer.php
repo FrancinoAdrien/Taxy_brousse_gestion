@@ -11,10 +11,10 @@ class Customer
         $pdo = Database::getConnection();
         $offset = max(0, ($page - 1) * $perPage);
 
-        $where = '';
+        $where = 'WHERE deleted_at IS NULL';
         $params = [];
         if ($search !== '') {
-            $where = "WHERE first_name LIKE :s OR last_name LIKE :s OR email LIKE :s OR phone LIKE :s";
+            $where .= " AND (first_name LIKE :s OR last_name LIKE :s OR email LIKE :s OR phone LIKE :s)";
             $params['s'] = "%$search%";
         }
 
@@ -42,7 +42,7 @@ class Customer
 
     public static function find(int $id): ?array
     {
-        $stmt = Database::getConnection()->prepare('SELECT * FROM customers WHERE id = :id');
+        $stmt = Database::getConnection()->prepare('SELECT * FROM customers WHERE id = :id AND deleted_at IS NULL');
         $stmt->execute(['id' => $id]);
         return $stmt->fetch() ?: null;
     }
@@ -55,7 +55,7 @@ class Customer
              FROM orders o
              JOIN order_lines ol ON ol.order_id = o.id
              JOIN products p ON p.id = ol.product_id
-             WHERE o.customer_id = :id
+             WHERE o.customer_id = :id AND o.deleted_at IS NULL
              ORDER BY o.travel_date DESC'
         );
         $stmt->execute(['id' => $customerId]);
@@ -97,16 +97,62 @@ class Customer
         ]);
     }
 
+    /** Suppression logique : le client part dans la corbeille (niveau 3). */
     public static function delete(int $id): void
     {
-        $stmt = Database::getConnection()->prepare('DELETE FROM customers WHERE id = :id');
+        $stmt = Database::getConnection()->prepare('UPDATE customers SET deleted_at = CURRENT_TIMESTAMP WHERE id = :id');
         $stmt->execute(['id' => $id]);
     }
 
+    /** Reservations actives (hors corbeille) : bloquent la mise a la corbeille du client. */
     public static function hasOrders(int $id): bool
+    {
+        $stmt = Database::getConnection()->prepare('SELECT COUNT(*) FROM orders WHERE customer_id = :id AND deleted_at IS NULL');
+        $stmt->execute(['id' => $id]);
+        return (int) $stmt->fetchColumn() > 0;
+    }
+
+    // --- Corbeille (niveau 3) ---
+
+    public static function trashed(): array
+    {
+        return Database::getConnection()->query(
+            "SELECT id, last_name || ' ' || first_name AS label, phone, deleted_at
+             FROM customers WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC"
+        )->fetchAll();
+    }
+
+    public static function findTrashed(int $id): ?array
+    {
+        $stmt = Database::getConnection()->prepare('SELECT * FROM customers WHERE id = :id AND deleted_at IS NOT NULL');
+        $stmt->execute(['id' => $id]);
+        return $stmt->fetch() ?: null;
+    }
+
+    public static function restoreBlocker(int $id): ?string
+    {
+        return null;
+    }
+
+    public static function restore(int $id): void
+    {
+        $stmt = Database::getConnection()->prepare('UPDATE customers SET deleted_at = NULL WHERE id = :id');
+        $stmt->execute(['id' => $id]);
+    }
+
+    /** Toute reservation (meme dans la corbeille) empeche la suppression definitive. */
+    public static function purgeBlocker(int $id): ?string
     {
         $stmt = Database::getConnection()->prepare('SELECT COUNT(*) FROM orders WHERE customer_id = :id');
         $stmt->execute(['id' => $id]);
-        return (int) $stmt->fetchColumn() > 0;
+        return (int) $stmt->fetchColumn() > 0
+            ? 'ce client a encore des reservations (actives ou dans la corbeille).'
+            : null;
+    }
+
+    public static function forceDelete(int $id): void
+    {
+        $stmt = Database::getConnection()->prepare('DELETE FROM customers WHERE id = :id');
+        $stmt->execute(['id' => $id]);
     }
 }

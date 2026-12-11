@@ -1,7 +1,7 @@
 <div class="d-flex justify-content-between align-items-center mb-4">
   <h1 class="h3 mb-0">Reservation #<?= $order['id'] ?></h1>
   <?php if (in_array($authUser['role'], ['gestionnaire', 'administrateur'], true)): ?>
-  <form method="post" action="/reservations/<?= $order['id'] ?>/supprimer" onsubmit="return confirm('Supprimer cette reservation ?');">
+  <form method="post" action="/reservations/<?= $order['id'] ?>/supprimer" onsubmit="return confirm('Placer cette reservation dans la corbeille ?');">
     <?= $csrfField ?>
     <button type="submit" class="btn btn-outline-danger">Supprimer</button>
   </form>
@@ -17,15 +17,47 @@
         <p class="mb-1"><strong>Date du voyage :</strong> <?= htmlspecialchars(date('d/m/Y', strtotime($order['travel_date']))) ?></p>
         <p class="mb-1"><strong>Enregistree par :</strong> <?= htmlspecialchars($order['agent_name']) ?></p>
         <p class="mb-3"><strong>Statut :</strong> <?= status_badge($order['status']) ?></p>
+        <?php if (empty($nextStatuses)): ?>
+          <p class="text-muted small mb-0">
+            <?= in_array($order['status'], ['annulee', 'terminee'], true)
+                ? 'Statut final : aucun changement possible.'
+                : 'Votre role ne permet pas de changer ce statut.' ?>
+          </p>
+        <?php else: ?>
         <form method="post" action="/reservations/<?= $order['id'] ?>/statut" class="d-flex gap-2">
           <?= $csrfField ?>
-          <select name="status" class="form-select">
-            <?php foreach ($statuses as $s): ?>
-              <option value="<?= $s ?>" <?= $order['status'] === $s ? 'selected' : '' ?>><?= ucfirst(str_replace('_', ' ', $s)) ?></option>
+          <label for="status" class="visually-hidden">Nouveau statut</label>
+          <select name="status" id="status" class="form-select">
+            <?php foreach ($nextStatuses as $s): ?>
+              <option value="<?= $s ?>"><?= ucfirst(str_replace('_', ' ', $s)) ?></option>
             <?php endforeach; ?>
           </select>
           <button type="submit" class="btn btn-outline-primary text-nowrap">Changer</button>
         </form>
+        <?php endif; ?>
+      </div>
+    </div>
+
+    <div class="card mt-4">
+      <div class="card-body">
+        <h2 class="h6 text-muted">Historique des statuts</h2>
+        <?php if (empty($history)): ?>
+          <p class="text-muted small mb-0">Aucun changement enregistre.</p>
+        <?php else: ?>
+        <ol class="list-unstyled mb-0 small">
+          <?php foreach ($history as $h): ?>
+          <li class="mb-2">
+            <strong><?= htmlspecialchars(date('d/m/Y H:i', strtotime($h['created_at']))) ?></strong> :
+            <?php if ($h['old_status'] === null): ?>
+              creation, statut <?= status_badge($h['new_status']) ?>
+            <?php else: ?>
+              <?= status_badge($h['old_status']) ?> &rarr; <?= status_badge($h['new_status']) ?>
+            <?php endif; ?>
+            <span class="text-muted">par <?= htmlspecialchars($h['user_name'] ?? 'compte supprime') ?></span>
+          </li>
+          <?php endforeach; ?>
+        </ol>
+        <?php endif; ?>
       </div>
     </div>
   </div>

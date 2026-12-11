@@ -3,7 +3,7 @@
   <?php if (in_array($authUser['role'], ['gestionnaire', 'administrateur'], true)): ?>
   <div>
     <a href="/compagnies/<?= $category['id'] ?>/modifier" class="btn btn-outline-secondary">Modifier</a>
-    <form method="post" action="/compagnies/<?= $category['id'] ?>/supprimer" class="d-inline" onsubmit="return confirm('Supprimer cette compagnie ?');">
+    <form method="post" action="/compagnies/<?= $category['id'] ?>/supprimer" class="d-inline" onsubmit="return confirm('Placer cette compagnie dans la corbeille ? Elle pourra etre restauree.');">
       <?= $csrfField ?>
       <button type="submit" class="btn btn-outline-danger">Supprimer</button>
     </form>

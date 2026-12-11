@@ -20,7 +20,7 @@ class OrderLine
              FROM order_lines ol
              JOIN products p ON p.id = ol.product_id
              JOIN orders o ON o.id = ol.order_id
-             WHERE o.status != 'annulee'
+             WHERE o.status != 'annulee' AND o.deleted_at IS NULL
              GROUP BY ol.product_id
              ORDER BY places_vendues DESC
              LIMIT :limit"

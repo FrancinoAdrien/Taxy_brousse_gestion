@@ -8,6 +8,7 @@ use App\Core\Flash;
 use App\Core\Middleware;
 use App\Core\Validator;
 use App\Core\View;
+use App\Models\AuditLog;
 use App\Models\User;
 use Flight;
 
@@ -59,9 +60,18 @@ class ProfileController
             return;
         }
 
-        User::updateProfile(Auth::id(), $data['name'], $data['email']);
+        // Le nom est mis a jour immediatement ; une nouvelle adresse e-mail ne remplace l'ancienne
+        // qu'apres confirmation par le lien envoye a la nouvelle adresse (niveau 3).
+        User::updateName(Auth::id(), $data['name']);
         $_SESSION['user_name'] = $data['name'];
-        Flash::success('Profil mis a jour.');
+
+        if ($emailChanged) {
+            AuthController::sendVerificationLink(Auth::id(), $data['name'], $data['email'], $data['email']);
+            Flash::success('Profil mis a jour. Un lien de confirmation a ete envoye a ' . $data['email']
+                . ' ; votre adresse actuelle reste utilisee jusqu\'a la confirmation.');
+        } else {
+            Flash::success('Profil mis a jour.');
+        }
         Flight::redirect('/profil');
     }
 
@@ -95,6 +105,34 @@ class ProfileController
 
         User::updatePassword(Auth::id(), Auth::hashPassword($data['new_password']));
         Flash::success('Mot de passe modifie.');
+        Flight::redirect('/profil');
+    }
+
+    /** POST /profil/preferences : langue et notifications, enregistrees en base (niveau 3). */
+    public function updatePreferences(): void
+    {
+        Middleware::requireAuth();
+        if (!Csrf::verify(Flight::request()->data['_csrf'] ?? '')) {
+            Flash::error('Jeton de securite invalide, veuillez reessayer.');
+            Flight::redirect('/profil');
+            return;
+        }
+
+        $data = Flight::request()->data->getData();
+        $v = Validator::make($data, ['locale' => 'required|in:fr,en']);
+        if ($v->fails()) {
+            Flash::error('Langue non prise en charge.');
+            Flight::redirect('/profil');
+            return;
+        }
+
+        $notifications = isset($data['notifications_enabled']);
+        User::updatePreferences(Auth::id(), $data['locale'], $notifications);
+        $_SESSION['locale'] = $data['locale'];
+        AuditLog::record('preferences_updated', 'user', Auth::id(),
+            'Langue : ' . $data['locale'] . ', notifications : ' . ($notifications ? 'oui' : 'non'));
+
+        Flash::success($data['locale'] === 'en' ? 'Preferences saved.' : 'Preferences enregistrees.');
         Flight::redirect('/profil');
     }
 }

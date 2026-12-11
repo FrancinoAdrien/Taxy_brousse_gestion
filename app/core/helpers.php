@@ -44,3 +44,30 @@ function field_class(array $errors, string $field, string $base = 'form-control'
 {
     return $base . (!empty($errors[$field]) ? ' is-invalid' : '');
 }
+
+/** Langue courante de l'interface (preference de l'utilisateur, chargee a la connexion). */
+function current_locale(): string
+{
+    $locale = $_SESSION['locale'] ?? 'fr';
+    return in_array($locale, ['fr', 'en'], true) ? $locale : 'fr';
+}
+
+/**
+ * Traduit un libelle (fichiers app/lang/<langue>.php). Les arguments optionnels sont
+ * inseres avec sprintf. Si la cle manque, on retombe sur le francais puis sur la cle.
+ */
+function __(string $key, ...$args): string
+{
+    static $cache = [];
+    $locale = current_locale();
+    foreach ([$locale, 'fr'] as $lang) {
+        if (!isset($cache[$lang])) {
+            $file = __DIR__ . '/../lang/' . $lang . '.php';
+            $cache[$lang] = is_file($file) ? require $file : [];
+        }
+        if (isset($cache[$lang][$key])) {
+            return $args ? vsprintf($cache[$lang][$key], $args) : $cache[$lang][$key];
+        }
+    }
+    return $key;
+}

@@ -7,6 +7,7 @@ use App\Core\Csrf;
 use App\Core\Flash;
 use App\Core\Middleware;
 use App\Core\View;
+use App\Models\AuditLog;
 use App\Models\User;
 use Flight;
 
@@ -43,12 +44,17 @@ class UserController
             return;
         }
 
-        if (!User::find($id)) {
+        $target = User::find($id);
+        if (!$target) {
             Flight::notFound();
             return;
         }
 
         User::updateRole($id, $role);
+        if ($target['role'] !== $role) {
+            AuditLog::record('role_changed', 'user', $id,
+                $target['email'] . ' : ' . $target['role'] . ' -> ' . $role);
+        }
         Flash::success('Role mis a jour.');
         Flight::redirect('/comptes');
     }
@@ -70,12 +76,21 @@ class UserController
             return;
         }
 
-        if (!User::find($id)) {
+        $target = User::find($id);
+        if (!$target) {
             Flight::notFound();
             return;
         }
 
-        User::delete($id);
+        try {
+            User::delete($id);
+        } catch (\PDOException $e) {
+            // Cle etrangere RESTRICT : le compte a enregistre des reservations.
+            Flash::error('Impossible de supprimer : ce compte a enregistre des reservations.');
+            Flight::redirect('/comptes');
+            return;
+        }
+        AuditLog::record('user_deleted', 'user', $id, 'Compte supprime definitivement : ' . $target['email']);
         Flash::success('Compte supprime.');
         Flight::redirect('/comptes');
     }

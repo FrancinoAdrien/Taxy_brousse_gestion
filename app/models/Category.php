@@ -9,7 +9,7 @@ class Category
     public static function all(): array
     {
         return Database::getConnection()
-            ->query('SELECT * FROM categories ORDER BY name')
+            ->query('SELECT * FROM categories WHERE deleted_at IS NULL ORDER BY name')
             ->fetchAll();
     }
 
@@ -18,10 +18,10 @@ class Category
         $pdo = Database::getConnection();
         $offset = max(0, ($page - 1) * $perPage);
 
-        $where = '';
+        $where = 'WHERE deleted_at IS NULL';
         $params = [];
         if ($search !== '') {
-            $where = 'WHERE name LIKE :s';
+            $where .= ' AND name LIKE :s';
             $params['s'] = "%$search%";
         }
 
@@ -48,7 +48,7 @@ class Category
 
     public static function find(int $id): ?array
     {
-        $stmt = Database::getConnection()->prepare('SELECT * FROM categories WHERE id = :id');
+        $stmt = Database::getConnection()->prepare('SELECT * FROM categories WHERE id = :id AND deleted_at IS NULL');
         $stmt->execute(['id' => $id]);
         return $stmt->fetch() ?: null;
     }
@@ -71,16 +71,60 @@ class Category
         $stmt->execute(['name' => $data['name'], 'description' => $data['description'] ?: null, 'id' => $id]);
     }
 
+    /** Suppression logique : la compagnie part dans la corbeille (niveau 3). */
     public static function delete(int $id): void
     {
-        $stmt = Database::getConnection()->prepare('DELETE FROM categories WHERE id = :id');
+        $stmt = Database::getConnection()->prepare('UPDATE categories SET deleted_at = CURRENT_TIMESTAMP WHERE id = :id');
         $stmt->execute(['id' => $id]);
     }
 
+    /** Trajets actifs (hors corbeille) : bloquent la mise a la corbeille de la compagnie. */
     public static function hasProducts(int $id): bool
+    {
+        $stmt = Database::getConnection()->prepare('SELECT COUNT(*) FROM products WHERE category_id = :id AND deleted_at IS NULL');
+        $stmt->execute(['id' => $id]);
+        return (int) $stmt->fetchColumn() > 0;
+    }
+
+    // --- Corbeille (niveau 3) ---
+
+    public static function trashed(): array
+    {
+        return Database::getConnection()->query(
+            'SELECT id, name AS label, deleted_at FROM categories WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC'
+        )->fetchAll();
+    }
+
+    public static function findTrashed(int $id): ?array
+    {
+        $stmt = Database::getConnection()->prepare('SELECT * FROM categories WHERE id = :id AND deleted_at IS NOT NULL');
+        $stmt->execute(['id' => $id]);
+        return $stmt->fetch() ?: null;
+    }
+
+    public static function restoreBlocker(int $id): ?string
+    {
+        return null;
+    }
+
+    public static function restore(int $id): void
+    {
+        $stmt = Database::getConnection()->prepare('UPDATE categories SET deleted_at = NULL WHERE id = :id');
+        $stmt->execute(['id' => $id]);
+    }
+
+    public static function purgeBlocker(int $id): ?string
     {
         $stmt = Database::getConnection()->prepare('SELECT COUNT(*) FROM products WHERE category_id = :id');
         $stmt->execute(['id' => $id]);
-        return (int) $stmt->fetchColumn() > 0;
+        return (int) $stmt->fetchColumn() > 0
+            ? 'cette compagnie a encore des trajets (actifs ou dans la corbeille).'
+            : null;
+    }
+
+    public static function forceDelete(int $id): void
+    {
+        $stmt = Database::getConnection()->prepare('DELETE FROM categories WHERE id = :id');
+        $stmt->execute(['id' => $id]);
     }
 }

@@ -1,0 +1,53 @@
+<?php
+
+// Libelles principaux de l'interface en francais (langue par defaut).
+return [
+    'app.name' => 'Taxi-Brousse Gestion',
+    'app.footer' => 'Taxi-Brousse Gestion - Projet ITUniversity',
+    'nav.customers' => 'Clients',
+    'nav.products' => 'Trajets',
+    'nav.categories' => 'Compagnies',
+    'nav.orders' => 'Reservations',
+    'nav.dashboard' => 'Tableau de bord',
+    'nav.users' => 'Comptes',
+    'nav.trash' => 'Corbeille',
+    'nav.journal' => 'Journal',
+    'nav.hello' => 'Bonjour, %s',
+    'nav.logout' => 'Deconnexion',
+    'nav.login' => 'Connexion',
+    'nav.register' => 'Inscription',
+
+    'dashboard.title' => 'Tableau de bord',
+    'dashboard.customers' => 'Clients enregistres',
+    'dashboard.orders' => 'Reservations totales',
+    'dashboard.revenue' => 'Chiffre d\'affaires (hors annulations)',
+    'dashboard.upcoming' => 'Departs a venir',
+    'dashboard.revenue_chart' => 'Chiffre d\'affaires des 6 derniers mois',
+    'dashboard.top_products' => 'Trajets les plus vendus',
+    'dashboard.alerts' => 'Alertes',
+    'dashboard.no_alert' => 'Aucune alerte : tout est en ordre.',
+    'dashboard.alert_low_seats' => 'Places presque epuisees : %s le %s (%d place(s) restante(s) sur %d)',
+    'dashboard.alert_late' => '%d reservation(s) en retard : date de voyage passee mais toujours "en attente" ou "confirmee"',
+    'dashboard.see_list' => 'Voir la liste',
+
+    'profile.title' => 'Mon profil',
+    'profile.info' => 'Informations',
+    'profile.password' => 'Changer le mot de passe',
+    'profile.preferences' => 'Preferences',
+    'profile.language' => 'Langue de l\'interface',
+    'profile.notifications' => 'Recevoir un e-mail quand le statut d\'une de mes reservations change',
+    'profile.save' => 'Enregistrer',
+    'profile.email_status' => 'Verification de l\'adresse e-mail',
+    'profile.email_verified' => 'Adresse verifiee',
+    'profile.email_not_verified' => 'Adresse non verifiee : l\'acces aux clients, trajets et reservations est bloque tant que vous n\'avez pas clique sur le lien recu par e-mail.',
+    'profile.email_pending' => 'Changement en attente : un lien de confirmation a ete envoye a %s. L\'adresse actuelle reste utilisee jusqu\'a la confirmation.',
+    'profile.resend' => 'Renvoyer le lien de verification',
+
+    'trash.title' => 'Corbeille',
+    'journal.title' => 'Journal des actions sensibles',
+
+    'offline.banner' => 'Vous etes hors ligne. Vos saisies sont conservees ; elles pourront etre envoyees au retour de la connexion.',
+    'offline.failed' => 'Envoi impossible : la connexion au serveur a echoue. Votre saisie est conservee.',
+    'offline.retry' => 'Reessayer',
+    'offline.sending' => 'Veuillez patienter...',
+];
