@@ -1,0 +1,112 @@
+<?php
+
+namespace App\Models;
+
+use App\Core\Database;
+
+class Customer
+{
+    public static function paginate(int $page, int $perPage, string $search = ''): array
+    {
+        $pdo = Database::getConnection();
+        $offset = max(0, ($page - 1) * $perPage);
+
+        $where = '';
+        $params = [];
+        if ($search !== '') {
+            $where = "WHERE first_name LIKE :s OR last_name LIKE :s OR email LIKE :s OR phone LIKE :s";
+            $params['s'] = "%$search%";
+        }
+
+        $countStmt = $pdo->prepare("SELECT COUNT(*) FROM customers $where");
+        $countStmt->execute($params);
+        $total = (int) $countStmt->fetchColumn();
+
+        $sql = "SELECT * FROM customers $where ORDER BY last_name, first_name LIMIT :limit OFFSET :offset";
+        $stmt = $pdo->prepare($sql);
+        foreach ($params as $k => $v) {
+            $stmt->bindValue($k, $v);
+        }
+        $stmt->bindValue('limit', $perPage, \PDO::PARAM_INT);
+        $stmt->bindValue('offset', $offset, \PDO::PARAM_INT);
+        $stmt->execute();
+
+        return [
+            'data' => $stmt->fetchAll(),
+            'total' => $total,
+            'page' => $page,
+            'per_page' => $perPage,
+            'last_page' => (int) max(1, ceil($total / $perPage)),
+        ];
+    }
+
+    public static function find(int $id): ?array
+    {
+        $stmt = Database::getConnection()->prepare('SELECT * FROM customers WHERE id = :id');
+        $stmt->execute(['id' => $id]);
+        return $stmt->fetch() ?: null;
+    }
+
+    public static function ordersWithLines(int $customerId): array
+    {
+        $stmt = Database::getConnection()->prepare(
+            'SELECT o.id AS order_id, o.travel_date, o.status,
+                    ol.quantity, ol.unit_price, p.name AS product_name
+             FROM orders o
+             JOIN order_lines ol ON ol.order_id = o.id
+             JOIN products p ON p.id = ol.product_id
+             WHERE o.customer_id = :id
+             ORDER BY o.travel_date DESC'
+        );
+        $stmt->execute(['id' => $customerId]);
+        return $stmt->fetchAll();
+    }
+
+    public static function create(array $data): int
+    {
+        $stmt = Database::getConnection()->prepare(
+            'INSERT INTO customers (first_name, last_name, email, phone, cin, address, created_at, updated_at)
+             VALUES (:first_name, :last_name, :email, :phone, :cin, :address, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)'
+        );
+        $stmt->execute([
+            'first_name' => $data['first_name'],
+            'last_name' => $data['last_name'],
+            'email' => $data['email'] ?: null,
+            'phone' => $data['phone'],
+            'cin' => $data['cin'] ?: null,
+            'address' => $data['address'] ?: null,
+        ]);
+        return (int) Database::getConnection()->lastInsertId();
+    }
+
+    public static function update(int $id, array $data): void
+    {
+        $stmt = Database::getConnection()->prepare(
+            'UPDATE customers SET first_name = :first_name, last_name = :last_name, email = :email,
+                    phone = :phone, cin = :cin, address = :address, updated_at = CURRENT_TIMESTAMP
+             WHERE id = :id'
+        );
+        $stmt->execute([
+            'first_name' => $data['first_name'],
+            'last_name' => $data['last_name'],
+            'email' => $data['email'] ?: null,
+            'phone' => $data['phone'],
+            'cin' => $data['cin'] ?: null,
+            'address' => $data['address'] ?: null,
+            'id' => $id,
+        ]);
+    }
+
+    public static function delete(int $id): void
+    {
+        $stmt = Database::getConnection()->prepare('DELETE FROM customers WHERE id = :id');
+        $stmt->execute(['id' => $id]);
+    }
+
+    public static function hasOrders(int $id): bool
+    {
+        $stmt = Database::getConnection()->prepare('SELECT COUNT(*) FROM orders WHERE customer_id = :id');
+        $stmt->execute(['id' => $id]);
+        return (int) $stmt->fetchColumn() > 0;
+    }
+}

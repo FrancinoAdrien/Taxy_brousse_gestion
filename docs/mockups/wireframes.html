@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Maquettes (wireframes) — Taxi-Brousse Gestion</title>
+<style>
+  body { font-family: Arial, Helvetica, sans-serif; background: #eee; margin: 0; padding: 2rem; color: #222; }
+  h1 { font-size: 1.4rem; }
+  h2 { font-size: 1.1rem; margin-top: 3rem; border-bottom: 2px solid #999; padding-bottom: .3rem; }
+  .screen { background: #fff; border: 1px solid #999; max-width: 760px; margin: 1rem 0 2rem; }
+  .bar { background: #ccc; height: 34px; display: flex; align-items: center; gap: 10px; padding: 0 10px; font-size: .75rem; }
+  .bar .brand { font-weight: bold; }
+  .bar .spacer { flex: 1; }
+  .box { background: #e2e2e2; border: 1px dashed #999; }
+  .content { padding: 16px; }
+  .line { background: #d6d6d6; height: 10px; margin: 6px 0; border-radius: 2px; }
+  .line.short { width: 40%; }
+  .line.med { width: 70%; }
+  .btn { display: inline-block; background: #999; color: #fff; font-size: .7rem; padding: 6px 14px; border-radius: 3px; margin-right: 6px; }
+  table.wf { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: .75rem; }
+  table.wf th, table.wf td { border: 1px solid #bbb; padding: 6px 8px; }
+  table.wf th { background: #ddd; text-align: left; }
+  .card-wf { border: 1px solid #bbb; padding: 10px; display: inline-block; width: 150px; margin-right: 8px; text-align: center; background: #f3f3f3; }
+  .card-wf .num { font-size: 1.3rem; font-weight: bold; }
+  .chart-box { background: #e2e2e2; border: 1px dashed #999; height: 140px; display: flex; align-items: flex-end; gap: 6px; padding: 10px; }
+  .chart-box div { background: #999; width: 24px; }
+  .note { font-size: .8rem; color: #555; margin-top: 8px; }
+  .field { margin-bottom: 10px; }
+  .field label { display: block; font-size: .7rem; color: #555; margin-bottom: 3px; }
+  .field .box { height: 22px; }
+</style>
+</head>
+<body>
+<h1>Maquettes (wireframes) — Taxi-Brousse Gestion</h1>
+<p class="note">Maquettes basse fidelite (niveau d'esquisse) realisees pour valider la structure de l'information avant implementation. Les ecrans reels (Bootstrap 5) suivent cette structure ; voir <code>docs/note_de_recherche.md</code> pour la justification des outils et pratiques utilises.</p>
+
+<h2>1. Connexion (visiteur)</h2>
+<div class="screen">
+  <div class="content" style="max-width:320px;margin:0 auto;">
+    <div class="line short" style="margin:0 auto 20px;width:60%;height:16px;"></div>
+    <div class="field"><label>Adresse e-mail</label><div class="box"></div></div>
+    <div class="field"><label>Mot de passe</label><div class="box"></div></div>
+    <div class="btn" style="width:100%;text-align:center;box-sizing:border-box;">Se connecter</div>
+    <div class="line short" style="margin:16px auto 0;"></div>
+  </div>
+</div>
+
+<h2>2. Liste des clients (recherche, tri, pagination)</h2>
+<div class="screen">
+  <div class="bar"><span class="brand">Taxi-Brousse Gestion</span><span class="spacer"></span><span>Clients</span><span>Trajets</span><span>Reservations</span><span>Profil</span></div>
+  <div class="content">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <div class="line med" style="height:16px;"></div>
+      <div class="btn">+ Nouveau client</div>
+    </div>
+    <div class="box" style="height:28px;width:260px;margin:12px 0;"></div>
+    <table class="wf">
+      <tr><th>Nom &darr;</th><th>Telephone</th><th>E-mail</th><th>Actions</th></tr>
+      <tr><td>Rasolofo Nirina</td><td>0341234567</td><td>nirina@...</td><td>Voir / Modifier</td></tr>
+      <tr><td>Andriamanga Fara</td><td>0331234567</td><td>fara@...</td><td>Voir / Modifier</td></tr>
+      <tr><td>Rakotomalala Jean</td><td>0321234567</td><td>-</td><td>Voir / Modifier</td></tr>
+    </table>
+    <div style="text-align:center;margin-top:10px;font-size:.75rem;color:#555;">&laquo; 1 2 3 &raquo; (pagination)</div>
+  </div>
+</div>
+
+<h2>3. Fiche detail client (donnees liees : reservations)</h2>
+<div class="screen">
+  <div class="bar"><span class="brand">Taxi-Brousse Gestion</span><span class="spacer"></span><span>Clients</span></div>
+  <div class="content">
+    <div style="display:flex;justify-content:space-between;">
+      <div class="line med" style="height:18px;"></div>
+      <div><span class="btn">Modifier</span><span class="btn" style="background:#b55;">Supprimer</span></div>
+    </div>
+    <div style="display:flex;gap:16px;margin-top:12px;">
+      <div class="box" style="flex:1;padding:10px;">
+        <div class="line short"></div><div class="line med"></div><div class="line short"></div>
+      </div>
+      <div class="box" style="flex:2;padding:10px;">
+        <div class="line short" style="height:14px;"></div>
+        <table class="wf"><tr><th>Trajet</th><th>Places</th><th>Statut</th></tr>
+        <tr><td>Tana &rarr; Toamasina</td><td>2</td><td>Confirmee</td></tr></table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<h2>4. Formulaire (creation / modification d'un trajet)</h2>
+<div class="screen">
+  <div class="content">
+    <div class="line med" style="height:18px;"></div>
+    <div style="display:flex;gap:16px;flex-wrap:wrap;margin-top:10px;">
+      <div class="field" style="width:45%;"><label>Compagnie</label><div class="box"></div></div>
+      <div class="field" style="width:45%;"><label>Nom du trajet</label><div class="box"></div></div>
+      <div class="field" style="width:45%;"><label>Ville de depart</label><div class="box"></div></div>
+      <div class="field" style="width:45%;"><label>Ville d'arrivee</label><div class="box"></div></div>
+      <div class="field" style="width:28%;"><label>Prix</label><div class="box"></div></div>
+      <div class="field" style="width:28%;"><label>Duree</label><div class="box"></div></div>
+      <div class="field" style="width:28%;"><label>Places</label><div class="box"></div></div>
+    </div>
+    <div class="btn">Enregistrer</div>
+    <span class="note">Annuler</span>
+  </div>
+</div>
+
+<h2>5. Tableau de bord (gestionnaire / administrateur)</h2>
+<div class="screen">
+  <div class="bar"><span class="brand">Taxi-Brousse Gestion</span><span class="spacer"></span><span>Tableau de bord</span></div>
+  <div class="content">
+    <div class="card-wf"><div class="note">Clients</div><div class="num">128</div></div>
+    <div class="card-wf"><div class="note">Reservations</div><div class="num">342</div></div>
+    <div class="card-wf"><div class="note">CA (Ar)</div><div class="num">4,2M</div></div>
+    <div class="card-wf"><div class="note">A venir</div><div class="num">17</div></div>
+    <div style="display:flex;gap:16px;margin-top:16px;">
+      <div style="flex:1;">
+        <div class="line short"></div>
+        <div class="chart-box">
+          <div style="height:40%;"></div><div style="height:70%;"></div><div style="height:55%;"></div>
+          <div style="height:90%;"></div><div style="height:60%;"></div><div style="height:75%;"></div>
+        </div>
+      </div>
+      <div style="flex:1;">
+        <div class="line short"></div>
+        <div class="box" style="height:140px;"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<h2>6. Etats a prevoir (succes, erreur, chargement, vide)</h2>
+<div class="screen">
+  <div class="content" style="display:flex;gap:10px;flex-wrap:wrap;">
+    <div class="box" style="flex:1;min-width:150px;padding:10px;background:#dff0d8;border-color:#3c763d;">Succes : "Client cree avec succes."</div>
+    <div class="box" style="flex:1;min-width:150px;padding:10px;background:#f2dede;border-color:#a94442;">Erreur : "Veuillez corriger les erreurs du formulaire."</div>
+    <div class="box" style="flex:1;min-width:150px;padding:10px;">Chargement : bouton desactive "Veuillez patienter..."</div>
+    <div class="box" style="flex:1;min-width:150px;padding:10px;">Etat vide : "Aucun client trouve."</div>
+  </div>
+</div>
+
+</body>
+</html>

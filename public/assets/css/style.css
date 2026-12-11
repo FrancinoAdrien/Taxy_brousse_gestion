@@ -1,0 +1,42 @@
+/* Styles complementaires a Bootstrap 5 (charte, espacements, etats vides/chargement). */
+
+:root {
+  --tb-primary: #0d6efd;
+  --tb-bg: #f7f8fa;
+}
+
+body {
+  background-color: var(--tb-bg);
+}
+
+.auth-body {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  background: linear-gradient(180deg, #0d6efd 0%, #f7f8fa 45%);
+}
+
+.navbar-brand {
+  font-weight: 600;
+}
+
+.card {
+  border: 1px solid rgba(0, 0, 0, 0.06);
+}
+
+/* Zone tactile minimale (44x44px, cf. note de recherche / WCAG 2.5.8) pour les boutons d'action. */
+.btn {
+  min-height: 2.5rem;
+}
+
+.btn-sm {
+  min-height: 2rem;
+}
+
+.table a {
+  text-decoration: none;
+}
+
+.table a:hover {
+  text-decoration: underline;
+}
