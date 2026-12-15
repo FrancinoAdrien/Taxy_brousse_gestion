@@ -159,7 +159,18 @@ docs/
 - Tri par colonne cliquable et recherche avec delai de declenchement (niveau 2) : non faits.
 - Traduction anglaise limitee aux libelles principaux (menu, tableau de bord, profil,
   messages hors ligne) ; les formulaires et messages de validation restent en francais.
-- Aucun test automatise.
+- Tests automatises limites a l'API (`tests/v1.sh`, `tests/v2.sh`) ; aucun test des pages web.
+
+## API REST (TP webservice)
+
+Les reservations sont aussi accessibles en JSON, avec les memes droits que le site
+(session + role). Deux versions : `/api/v2` (stable) et `/api/v1` (depreciee, retrait
+prevu le 30 juin 2027). Le code est dans `app/api/` ; le modele (`app/models/Order.php`)
+est partage avec les pages web.
+
+- Documentation complete : [`docs/API.md`](docs/API.md)
+- Tests (serveur lance, base remise a zero avec `php database/migrate.php`) :
+  `tests/v1.sh` (non-regression de la v1) et `tests/v2.sh`.
 
 ## Demonstration suggeree
 
