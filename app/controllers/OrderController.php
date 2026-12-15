@@ -191,7 +191,7 @@ class OrderController
 
         Order::updateStatus($id, $status, $order['status'], Auth::id());
         AuditLog::record('order_status_changed', 'reservations', $id, $order['status'] . ' -> ' . $status);
-        $this->notifyCreator($order, $status);
+        self::notifyCreator($order, $status);
 
         Flash::success('Statut de la reservation mis a jour.');
         Flight::redirect('/reservations/' . $id);
@@ -201,7 +201,7 @@ class OrderController
      * Preference "notifications" : l'agent qui a cree la reservation recoit un e-mail quand
      * quelqu'un d'autre en change le statut (si son adresse est verifiee).
      */
-    private function notifyCreator(array $order, string $newStatus): void
+    public static function notifyCreator(array $order, string $newStatus): void
     {
         if ((int) $order['user_id'] === Auth::id()) {
             return;

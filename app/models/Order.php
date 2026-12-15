@@ -203,6 +203,49 @@ class Order
         }
     }
 
+    /** Modifie le client et la date de voyage (le statut passe par updateStatus pour garder l'historique). */
+    public static function updateDetails(int $id, int $customerId, string $travelDate): void
+    {
+        $stmt = Database::getConnection()->prepare(
+            'UPDATE orders SET customer_id = :customer_id, travel_date = :travel_date, updated_at = CURRENT_TIMESTAMP
+             WHERE id = :id'
+        );
+        $stmt->execute(['customer_id' => $customerId, 'travel_date' => $travelDate, 'id' => $id]);
+    }
+
+    /**
+     * Lignes pretes a enregistrer : le prix unitaire est copie depuis le trajet.
+     * @param array $lines [['product_id' => int, 'quantity' => int], ...]
+     */
+    public static function prepareLines(array $lines): array
+    {
+        $prepared = [];
+        foreach ($lines as $line) {
+            $product = Product::find((int) $line['product_id']);
+            if (!$product) {
+                continue;
+            }
+            $prepared[] = [
+                'product_id' => (int) $line['product_id'],
+                'quantity' => max(1, (int) $line['quantity']),
+                'unit_price' => $product['price'],
+            ];
+        }
+        return $prepared;
+    }
+
+    /**
+     * Controle d'une transition de statut pour un role.
+     * @return string|null null si permise, 'role' si un autre role pourrait la faire, 'interdite' sinon
+     */
+    public static function transitionRefusal(string $from, string $to, ?string $role): ?string
+    {
+        if ($from === $to || in_array($to, self::allowedNextStatuses($from, $role), true)) {
+            return null;
+        }
+        return isset(self::TRANSITIONS[$from][$to]) ? 'role' : 'interdite';
+    }
+
     private static function addHistory(int $orderId, ?string $oldStatus, string $newStatus, ?int $userId): void
     {
         $stmt = Database::getConnection()->prepare(
