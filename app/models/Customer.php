@@ -40,6 +40,14 @@ class Customer
         ];
     }
 
+    /** Nombre de clients actifs (hors corbeille) : tableau de bord. */
+    public static function countActive(): int
+    {
+        return (int) Database::getConnection()
+            ->query('SELECT COUNT(*) FROM customers WHERE deleted_at IS NULL')
+            ->fetchColumn();
+    }
+
     public static function find(int $id): ?array
     {
         $stmt = Database::getConnection()->prepare('SELECT * FROM customers WHERE id = :id AND deleted_at IS NULL');

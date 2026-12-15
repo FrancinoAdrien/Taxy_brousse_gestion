@@ -287,6 +287,31 @@ class Order
 
     // --- Tableau de bord ---
 
+    /** Nombre de reservations actives (hors corbeille). */
+    public static function countActive(): int
+    {
+        return (int) Database::getConnection()
+            ->query('SELECT COUNT(*) FROM orders WHERE deleted_at IS NULL')
+            ->fetchColumn();
+    }
+
+    /** Chiffre d'affaires total, hors annulations et hors corbeille. */
+    public static function totalRevenue(): float
+    {
+        return (float) Database::getConnection()->query(
+            "SELECT COALESCE(SUM(ol.quantity * ol.unit_price), 0) FROM order_lines ol
+             JOIN orders o ON o.id = ol.order_id WHERE o.status != 'annulee' AND o.deleted_at IS NULL"
+        )->fetchColumn();
+    }
+
+    /** Departs a venir (date de voyage aujourd'hui ou plus tard), hors annulations. */
+    public static function countUpcoming(): int
+    {
+        return (int) Database::getConnection()->query(
+            "SELECT COUNT(*) FROM orders WHERE travel_date >= date('now') AND status != 'annulee' AND deleted_at IS NULL"
+        )->fetchColumn();
+    }
+
     public static function countByStatus(): array
     {
         return Database::getConnection()
