@@ -1,0 +1,3 @@
+# Scripts et references de test : toujours en LF (sinon bash et diff echouent sous Linux)
+*.sh text eol=lf
+tests/reference/** text eol=lf

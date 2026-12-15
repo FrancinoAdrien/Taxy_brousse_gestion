@@ -5,6 +5,7 @@
  * Ressource principale : les reservations (equivalent des "commandes" du sujet).
  */
 
+use App\Api\DeprecationMiddleware;
 use App\Api\V1\ReservationControllerV1;
 use App\Api\V2\ReservationControllerV2;
 
@@ -14,7 +15,7 @@ Flight::group('/api/v1', function () {
     Flight::route('POST /reservations', [ReservationControllerV1::class, 'creer']);
     Flight::route('PUT /reservations/@id:[0-9]+', [ReservationControllerV1::class, 'modifier']);
     Flight::route('DELETE /reservations/@id:[0-9]+', [ReservationControllerV1::class, 'supprimer']);
-});
+}, [new DeprecationMiddleware()]);  // v1 depreciee : en-tetes Deprecation, Sunset et Link
 
 Flight::group('/api/v2', function () {
     Flight::route('GET /reservations', [ReservationControllerV2::class, 'lister']);
