@@ -138,6 +138,9 @@ Flight::route('POST /corbeille/@type:[a-z]+/@id:[0-9]+/supprimer', [$trash, 'pur
 // --- Journal des actions sensibles (administrateur) ---
 Flight::route('GET /admin/journal', [$journal, 'index']);
 
+// --- API REST (TP webservice) : routes /api/v1 et /api/v2 ---
+require __DIR__ . '/../app/api/routes.php';
+
 // --- Page introuvable (adresse inexistante) ---
 Flight::map('notFound', function () {
     // Statut 404 fixe des deux facons : via la reponse Flight (sinon ecrase en 200 quand

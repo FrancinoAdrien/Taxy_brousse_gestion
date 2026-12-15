@@ -100,10 +100,17 @@ class Order
         ];
     }
 
+    /** Toutes les reservations actives (meme requete que la liste paginee, sans limite). */
+    public static function all(string $search = '', ?string $status = null): array
+    {
+        return self::paginate(1, PHP_INT_MAX, $search, $status)['data'];
+    }
+
     public static function find(int $id): ?array
     {
         $stmt = Database::getConnection()->prepare(
-            'SELECT o.*, cu.first_name, cu.last_name, cu.phone, u.name AS agent_name
+            'SELECT o.*, cu.first_name, cu.last_name, cu.phone, u.name AS agent_name,
+                    (SELECT COALESCE(SUM(ol.quantity * ol.unit_price), 0) FROM order_lines ol WHERE ol.order_id = o.id) AS total_amount
              FROM orders o
              JOIN customers cu ON cu.id = o.customer_id
              JOIN users u ON u.id = o.user_id
