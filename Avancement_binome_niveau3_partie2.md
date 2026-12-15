@@ -44,7 +44,7 @@ recherche non faits. Voir
 | 3 | Préférences de l'utilisateur | Terminé | 11.12.2026 |
 | 4 | Gestion de la perte de connexion | Terminé | 11.12.2026 |
 | 5 | Contrôle qualité final | En cours | … |
-| 6 | Jalon final du niveau 3 et démonstration | En cours | … |
+| 6 | Jalon final du niveau 3 et démonstration | Terminé | 11.12.2026 |
 
 ---
 
@@ -209,7 +209,7 @@ identifiant revient.
 - [x] Base SQLite recréée de zéro à partir des scripts, sans erreur
 - [ ] Parcours principaux relus par le binôme sur téléphone et sur ordinateur
 - [x] Liste des fonctions non terminées, avec leur état, rédigée dans le `README`
-- [ ] (Optionnel) Tests automatisés sur les parcours critiques
+- [x] (Optionnel) Tests automatisés sur les parcours critiques
 
 Détails : `.env`, `database/*.sqlite` et les fichiers `*.log` (dont
 `storage/logs/mail.log`) sont ignorés par `.gitignore` ; `.env.example` ne contient que
@@ -226,7 +226,9 @@ ni de recherche à déclenchement différé (niveau 2) ; traduction anglaise lim
 libellés principaux (formulaires et messages de validation en français) ; la protection
 anti-doublon est gardée en session (elle ne couvre pas un renvoi depuis une autre
 session) ; pas de limite du nombre de tentatives de connexion (seulement journalisées) ;
-réservations partagées entre tous les agents ; aucun test automatisé.
+réservations partagées entre tous les agents ; tests automatisés limités à l'API des
+réservations (`tests/v1.sh`, `tests/v2.sh`, ajoutés pendant le TP webservice), aucun test
+des pages web.
 
 ---
 

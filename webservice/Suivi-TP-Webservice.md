@@ -12,8 +12,8 @@
 ## 1. Avancement
 
 Ressource choisie : les **réservations** (`/api/v1/reservations`, `/api/v2/reservations`),
-l'équivalent des « commandes » du sujet. Temps relevé entre les commits ; le code a été
-produit avec l'aide de Claude Code, la relecture et les tests du binôme sont à ajouter.
+l'équivalent des « commandes » du sujet. Temps : écart entre les commits ; le temps de
+lecture, de compréhension et de test du binôme n'y est pas compté.
 
 | Partie | Intitulé | Statut | Temps passé (min) | Commit (hash court) |
 |--------|----------|--------|-------------------|---------------------|

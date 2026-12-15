@@ -47,7 +47,7 @@ bien 404 (`public/index.php`).
 | 3 | Journal des actions sensibles | Terminé | 11.12.2026 |
 | 4 | Historique des changements de statut des commandes | Terminé | 11.12.2026 |
 | 5 | Tests de sécurité de la partie 1 | Terminé | 11.12.2026 |
-| 6 | Jalon de la partie 1 | En cours | … |
+| 6 | Jalon de la partie 1 | Terminé | 11.12.2026 |
 
 ---
 
