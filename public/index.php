@@ -152,7 +152,7 @@ $isApi = function (): bool {
 Flight::map('methodNotFound', function ($route) use ($isApi) {
     if ($isApi()) {
         Flight::response()->header('Allow', implode(', ', $route->methods));
-        Reponse::erreur('Methode non autorisee', 405);
+        Reponse::erreurSelonVersion('METHODE_NON_AUTORISEE', 'Methode non autorisee', 405);
         return;
     }
     Flight::app()->_methodNotFound($route);
@@ -163,7 +163,7 @@ Flight::map('error', function (Throwable $e) use ($isApi) {
     if ($isApi()) {
         error_log('API: ' . $e->getMessage() . "\n" . $e->getTraceAsString());
         Flight::response()->clearBody();
-        Reponse::erreur('Erreur interne du serveur', 500);
+        Reponse::erreurSelonVersion('ERREUR_INTERNE', 'Erreur interne du serveur', 500);
         Flight::response()->send();
         return;
     }
@@ -173,7 +173,7 @@ Flight::map('error', function (Throwable $e) use ($isApi) {
 // --- Page introuvable (adresse inexistante) ---
 Flight::map('notFound', function () use ($isApi) {
     if ($isApi()) {
-        Reponse::erreur('Route introuvable', 404);
+        Reponse::erreurSelonVersion('ROUTE_INTROUVABLE', 'Route introuvable', 404);
         return;
     }
     // Statut 404 fixe des deux facons : via la reponse Flight (sinon ecrase en 200 quand
