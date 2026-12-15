@@ -17,17 +17,17 @@ lecture, de compréhension et de test du binôme n'y est pas compté.
 
 | Partie | Intitulé | Statut | Temps passé (min) | Commit (hash court) |
 |--------|----------|--------|-------------------|---------------------|
-| 0 | Préparation | Fait | 5 | `f9ed1e2` (tag `v0` sur `5f0d066`) |
-| 1 | Isoler le modèle | Fait | 2 | `83c32cd` |
-| 2 | Première route API v1 | Fait | 1 | `3058407` |
-| 3 | Codes HTTP et erreurs JSON | Fait | 1 | `34761a0` |
-| 4 | POST, PUT, DELETE | Fait | 1 | `86e21e3` |
-| 5 | Validation et format d'erreur v1 | Fait | 2 | `fadda9b` |
-| 6 | Pourquoi versionner (exercice) | Fait | 1 | `673ec7d` |
-| 7 | Version 2 | Fait | 4 | `03ed0de` (référence v1), `81b2eab` |
-| 8 | Dépréciation de la v1 | Fait | 1 | `47d9c10` |
-| 9 | Documentation | Fait | 1 | `d365251` |
-| 10 | Facultatif | En cours | 1 | `02d80b0` (points 1, 2 et 4 faits ; 3 et 5 non faits) |
+| 0 | Préparation | Fait | 5 | `6db7565` (tag `v0` sur `5f0d066`) |
+| 1 | Isoler le modèle | Fait | 2 | `6c565f9` |
+| 2 | Première route API v1 | Fait | 1 | `ff8d79c` |
+| 3 | Codes HTTP et erreurs JSON | Fait | 1 | `5df44b6` |
+| 4 | POST, PUT, DELETE | Fait | 1 | `c4984e4` |
+| 5 | Validation et format d'erreur v1 | Fait | 2 | `ac7ddf7` |
+| 6 | Pourquoi versionner (exercice) | Fait | 1 | `ade9e14` |
+| 7 | Version 2 | Fait | 4 | `40f119d` (référence v1), `5f17bdb` |
+| 8 | Dépréciation de la v1 | Fait | 1 | `ee293b0` |
+| 9 | Documentation | Fait | 1 | `91da35c` |
+| 10 | Facultatif | En cours | 1 | `c6f8657` (points 1, 2 et 4 faits ; 3 et 5 non faits) |
 
 Remarques :
 - Partie 1 : aucune requête SQL n'était dans les routes ; le seul SQL hors modèle était
@@ -193,7 +193,7 @@ version qui sera retirée.
 
 ## 5. Test de non-régression de la v1
 
-Référence enregistrée par `tests/v1.sh save` avant la v2 (commit `03ed0de`, 12 appels),
+Référence enregistrée par `tests/v1.sh save` avant la v2 (commit `40f119d`, 12 appels),
 puis `tests/v1.sh` relancé après la v2, la dépréciation et la partie 10 : toujours
 « v1 inchangee : tous les appels sont identiques a la reference ».
 
