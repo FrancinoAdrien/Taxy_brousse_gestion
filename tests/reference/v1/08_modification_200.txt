@@ -1,0 +1,2 @@
+HTTP 200
+{"id":3,"client_id":3,"client":"Rafotsy Izy","montant":70000,"statut":"confirmee","date_voy":"2026-12-26","lignes":[{"trajet_id":1,"trajet":"Antananarivo - Toamasina","places":2,"prix_unitaire":35000}]}

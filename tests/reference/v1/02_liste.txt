@@ -1,0 +1,2 @@
+HTTP 200
+[{"id":2,"client_id":2,"client":"Ramanga Elah","montant":720000,"statut":"en_attente","date_voy":"2026-12-18"},{"id":1,"client_id":1,"client":"Rasolofo Lery","montant":70000,"statut":"confirmee","date_voy":"2026-12-13"}]

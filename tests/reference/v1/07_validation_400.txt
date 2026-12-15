@@ -1,0 +1,2 @@
+HTTP 400
+{"erreur":"client_id : obligatoire ; date_voy : date au format AAAA-MM-JJ attendue ; lignes : au moins un trajet est obligatoire"}
