@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Core\Database;
+use App\Core\Validator;
 
 class Order
 {
@@ -211,6 +212,78 @@ class Order
              WHERE id = :id'
         );
         $stmt->execute(['customer_id' => $customerId, 'travel_date' => $travelDate, 'id' => $id]);
+    }
+
+    /**
+     * Validation commune (TP webservice, partie 5) : appelee par le formulaire web ET par
+     * l'API (v1 et v2). Une regle modifiee ici s'applique partout.
+     *
+     * Cles attendues (noms internes) : customer_id, travel_date, et selon le cas
+     * lines ([['product_id', 'quantity'], ...]) a la creation, status a la modification.
+     *
+     * @return array<string, string> champ => message (vide si tout est valide)
+     */
+    public static function validate(array $data, bool $creation = true): array
+    {
+        $errors = [];
+        // Un tableau ou un objet JSON a la place d'une valeur simple est refuse d'emblee.
+        foreach (['customer_id', 'travel_date', 'status'] as $field) {
+            if (isset($data[$field]) && !is_scalar($data[$field])) {
+                $errors[$field] = 'valeur simple attendue';
+                unset($data[$field]);
+            }
+        }
+
+        if (!isset($errors['customer_id'])) {
+            foreach (Validator::make($data, ['customer_id' => 'required|integer'])->errors() as $field => $messages) {
+                $errors[$field] = $messages[0] === 'Ce champ est obligatoire.' ? 'obligatoire' : 'entier attendu';
+            }
+            if (!isset($errors['customer_id']) && !Customer::find((int) $data['customer_id'])) {
+                $errors['customer_id'] = 'client introuvable';
+            }
+        }
+
+        $date = (string) ($data['travel_date'] ?? '');
+        if (isset($errors['travel_date'])) {
+            // deja refuse (valeur non simple)
+        } elseif ($date === '') {
+            $errors['travel_date'] = 'obligatoire';
+        } elseif (!preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $date, $m) || !checkdate((int) $m[2], (int) $m[3], (int) $m[1])) {
+            $errors['travel_date'] = 'date au format AAAA-MM-JJ attendue';
+        }
+
+        if ($creation) {
+            $lines = $data['lines'] ?? null;
+            if (!is_array($lines) || $lines === []) {
+                $errors['lines'] = 'au moins un trajet est obligatoire';
+            } else {
+                foreach ($lines as $line) {
+                    if (!is_array($line)) {
+                        $errors['lines'] = 'chaque ligne doit indiquer un trajet et un nombre de places';
+                        break;
+                    }
+                    $productId = $line['product_id'] ?? null;
+                    $quantity = $line['quantity'] ?? null;
+                    if (filter_var($productId, FILTER_VALIDATE_INT) === false || !Product::find((int) $productId)) {
+                        $errors['lines'] = 'trajet ' . (is_scalar($productId) ? $productId : '?') . ' introuvable';
+                        break;
+                    }
+                    if (filter_var($quantity, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) === false) {
+                        $errors['lines'] = 'nombre de places entier positif attendu';
+                        break;
+                    }
+                }
+            }
+        } elseif (!isset($errors['status'])) {
+            $status = $data['status'] ?? '';
+            if ($status === '' || $status === null) {
+                $errors['status'] = 'obligatoire';
+            } elseif (!in_array($status, self::STATUSES, true)) {
+                $errors['status'] = 'valeur parmi ' . implode(', ', self::STATUSES) . ' attendue';
+            }
+        }
+
+        return $errors;
     }
 
     /**

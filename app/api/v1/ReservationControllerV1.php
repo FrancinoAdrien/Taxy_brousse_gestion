@@ -51,14 +51,20 @@ class ReservationControllerV1
         if ($data === null) {
             return;
         }
-        if (empty($data['client_id']) || empty($data['date_voy']) || empty($data['lignes']) || !is_array($data['lignes'])) {
-            Reponse::erreur('client_id, date_voy et lignes sont obligatoires', 400);
+        $lines = is_array($data['lignes'] ?? null) ? array_map(function ($l) {
+            return is_array($l) ? ['product_id' => $l['trajet_id'] ?? null, 'quantity' => $l['places'] ?? null] : $l;
+        }, $data['lignes']) : null;
+        $erreurs = Order::validate([
+            'customer_id' => $data['client_id'] ?? null,
+            'travel_date' => $data['date_voy'] ?? null,
+            'lines' => $lines,
+        ]);
+        if ($erreurs) {
+            Reponse::erreur(self::messageErreurs($erreurs), 400);
             return;
         }
 
-        $lines = Order::prepareLines(array_map(function ($l): array {
-            return ['product_id' => (int) ($l['trajet_id'] ?? 0), 'quantity' => (int) ($l['places'] ?? 1)];
-        }, $data['lignes']));
+        $lines = Order::prepareLines($lines);
         $id = Order::createWithLines([
             'customer_id' => (int) $data['client_id'],
             'user_id' => Auth::id(),
@@ -86,8 +92,13 @@ class ReservationControllerV1
         if ($data === null) {
             return;
         }
-        if (empty($data['client_id']) || empty($data['date_voy']) || empty($data['statut'])) {
-            Reponse::erreur('client_id, date_voy et statut sont obligatoires', 400);
+        $erreurs = Order::validate([
+            'customer_id' => $data['client_id'] ?? null,
+            'travel_date' => $data['date_voy'] ?? null,
+            'status' => $data['statut'] ?? null,
+        ], false);
+        if ($erreurs) {
+            Reponse::erreur(self::messageErreurs($erreurs), 400);
             return;
         }
 
@@ -159,6 +170,24 @@ class ReservationControllerV1
             'statut' => $o['status'],
             'date_voy' => $o['travel_date'],
         ];
+    }
+
+    /** Noms des champs v1 pour les noms internes du modele. */
+    private const CHAMPS = [
+        'customer_id' => 'client_id',
+        'travel_date' => 'date_voy',
+        'lines' => 'lignes',
+        'status' => 'statut',
+    ];
+
+    /** Format d'erreur v1 impose : un simple message, ex. "date_voy : obligatoire ; lignes : ...". */
+    private static function messageErreurs(array $erreurs): string
+    {
+        $parts = [];
+        foreach ($erreurs as $champ => $message) {
+            $parts[] = (self::CHAMPS[$champ] ?? $champ) . ' : ' . $message;
+        }
+        return implode(' ; ', $parts);
     }
 
     /**

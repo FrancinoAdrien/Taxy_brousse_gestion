@@ -8,7 +8,6 @@ use App\Core\Flash;
 use App\Core\Idempotency;
 use App\Core\Mailer;
 use App\Core\Middleware;
-use App\Core\Validator;
 use App\Core\View;
 use App\Models\AuditLog;
 use App\Models\Customer;
@@ -101,48 +100,38 @@ class OrderController
             return;
         }
 
-        $v = Validator::make($data, [
-            'customer_id' => 'required|integer',
-            'travel_date' => 'required|date',
-        ]);
-
-        $productIds = $data['product_id'] ?? [];
-        $quantities = $data['quantity'] ?? [];
-        if (empty($productIds)) {
-            $v->errors();
+        // Lignes du formulaire (product_id[] / quantity[]) ; une ligne sans trajet choisi est ignoree,
+        // une quantite vide vaut 1 place (comportement d'origine du formulaire).
+        $formLines = [];
+        foreach ((array) ($data['product_id'] ?? []) as $i => $productId) {
+            if ($productId === '' || $productId === null) {
+                continue;
+            }
+            $quantity = $data['quantity'][$i] ?? '';
+            $formLines[] = ['product_id' => $productId, 'quantity' => $quantity === '' ? 1 : $quantity];
         }
 
-        if ($v->fails() || empty($productIds)) {
-            Flash::error('Veuillez corriger les erreurs du formulaire (au moins un trajet est requis).');
+        // Meme validation que l'API (Order::validate, TP webservice partie 5).
+        $errors = Order::validate([
+            'customer_id' => $data['customer_id'] ?? '',
+            'travel_date' => $data['travel_date'] ?? '',
+            'lines' => $formLines,
+        ]);
+
+        if ($errors) {
+            Flash::error('Veuillez corriger les erreurs du formulaire'
+                . (isset($errors['lines']) ? ' (trajets : ' . $errors['lines'] . ').' : '.'));
             View::render('orders/form', [
                 'title' => 'Nouvelle reservation',
                 'customers' => Customer::paginate(1, 1000)['data'],
                 'products' => Product::all(),
-                'errors' => $v->errors(),
+                'errors' => array_map(fn (string $message): array => [ucfirst($message) . '.'], $errors),
                 'old' => $data,
             ]);
             return;
         }
 
-        $lines = [];
-        foreach ($productIds as $i => $productId) {
-            $product = Product::find((int) $productId);
-            if (!$product) {
-                continue;
-            }
-            $qty = max(1, (int) ($quantities[$i] ?? 1));
-            $lines[] = [
-                'product_id' => (int) $productId,
-                'quantity' => $qty,
-                'unit_price' => $product['price'],
-            ];
-        }
-
-        if (empty($lines)) {
-            Flash::error('Aucun trajet valide selectionne.');
-            Flight::redirect('/reservations/nouvelle');
-            return;
-        }
+        $lines = Order::prepareLines($formLines);
 
         $id = Order::createWithLines([
             'customer_id' => (int) $data['customer_id'],
