@@ -3,8 +3,8 @@
 namespace App\Api\V1;
 
 use App\Api\ApiAuth;
+use App\Api\Reponse;
 use App\Models\Order;
-use Flight;
 
 /**
  * API v1 des reservations. Aucun SQL ici : tout passe par le modele Order,
@@ -20,7 +20,7 @@ class ReservationControllerV1
             return;
         }
         $liste = array_map([self::class, 'formater'], Order::all());
-        Flight::json($liste, 200, true, 'utf-8', JSON_UNESCAPED_UNICODE);
+        Reponse::ok($liste);
     }
 
     public static function lire($id): void
@@ -30,7 +30,7 @@ class ReservationControllerV1
         }
         $reservation = Order::find((int) $id);
         if (!$reservation) {
-            Flight::json(['erreur' => 'Reservation introuvable'], 404);
+            Reponse::erreur('Reservation introuvable', 404);
             return;
         }
         $objet = self::formater($reservation);
@@ -42,7 +42,7 @@ class ReservationControllerV1
                 'prix_unitaire' => (int) round((float) $l['unit_price']),
             ];
         }, Order::lines((int) $id));
-        Flight::json($objet, 200, true, 'utf-8', JSON_UNESCAPED_UNICODE);
+        Reponse::ok($objet);
     }
 
     /** Format v1 d'une reservation. */
@@ -64,7 +64,7 @@ class ReservationControllerV1
         if ($refus === null) {
             return true;
         }
-        Flight::json(['erreur' => $refus[2]], $refus[0]);
+        Reponse::erreur($refus[2], $refus[0]);
         return false;
     }
 }

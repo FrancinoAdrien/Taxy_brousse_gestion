@@ -8,6 +8,7 @@
 
 require __DIR__ . '/../vendor/autoload.php';
 
+use App\Api\Reponse;
 use App\Controllers\AuditLogController;
 use App\Controllers\AuthController;
 use App\Controllers\CategoryController;
@@ -141,8 +142,40 @@ Flight::route('GET /admin/journal', [$journal, 'index']);
 // --- API REST (TP webservice) : routes /api/v1 et /api/v2 ---
 require __DIR__ . '/../app/api/routes.php';
 
+// Une adresse sous /api recoit toujours du JSON (jamais une page HTML).
+$isApi = function (): bool {
+    $path = parse_url(Flight::request()->url, PHP_URL_PATH) ?: '/';
+    return $path === '/api' || str_starts_with($path, '/api/');
+};
+
+// --- Verbe non autorise sur une route existante (405) ---
+Flight::map('methodNotFound', function ($route) use ($isApi) {
+    if ($isApi()) {
+        Flight::response()->header('Allow', implode(', ', $route->methods));
+        Reponse::erreur('Methode non autorisee', 405);
+        return;
+    }
+    Flight::app()->_methodNotFound($route);
+});
+
+// --- Erreur interne (500) : JSON sans details techniques pour l'API ---
+Flight::map('error', function (Throwable $e) use ($isApi) {
+    if ($isApi()) {
+        error_log('API: ' . $e->getMessage() . "\n" . $e->getTraceAsString());
+        Flight::response()->clearBody();
+        Reponse::erreur('Erreur interne du serveur', 500);
+        Flight::response()->send();
+        return;
+    }
+    Flight::app()->_error($e);
+});
+
 // --- Page introuvable (adresse inexistante) ---
-Flight::map('notFound', function () {
+Flight::map('notFound', function () use ($isApi) {
+    if ($isApi()) {
+        Reponse::erreur('Route introuvable', 404);
+        return;
+    }
     // Statut 404 fixe des deux facons : via la reponse Flight (sinon ecrase en 200 quand
     // notFound() est appele depuis une route existante, ex. /clients/9999) et via PHP
     // (adresse inconnue : la page est envoyee directement, hors reponse Flight).
