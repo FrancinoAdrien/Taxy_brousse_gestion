@@ -73,12 +73,12 @@ Collez, pour chaque partie terminée, la commande `curl` utilisée et les premi�
 
 | # | Changement | Compatible ou cassant | Justification (1 phrase) |
 |---|------------|-----------------------|--------------------------|
-| 1 | Ajouter le champ `email` | | |
-| 2 | Renommer `date_cmd` en `date_commande` | | |
-| 3 | Passer `montant` à un objet `{valeur, devise}` | | |
-| 4 | Ajouter le paramètre facultatif `?statut=` | | |
-| 5 | Entourer la liste d'un objet `{ "data": [...] }` | | |
-| 6 | Renvoyer 404 au lieu d'une liste vide | | |
+| 1 | Ajouter le champ `email` | Compatible | Un client existant ignore un champ qu'il ne connaît pas et continue de lire les autres. |
+| 2 | Renommer `date_cmd` en `date_commande` | Cassant | Un client qui lit `date_cmd` (chez nous `date_voy`) ne trouve plus rien et affiche une date vide ou plante. |
+| 3 | Passer `montant` à un objet `{valeur, devise}` | Cassant | Le type change (nombre → objet) : les calculs et affichages du client (somme, formatage) ne fonctionnent plus. |
+| 4 | Ajouter le paramètre facultatif `?statut=` | Compatible | Sans le paramètre, la réponse est exactement la même qu'avant ; seuls les nouveaux clients l'utilisent. |
+| 5 | Entourer la liste d'un objet `{ "data": [...] }` | Cassant | Un client qui parcourt directement un tableau reçoit un objet et ne peut plus boucler dessus. |
+| 6 | Renvoyer 404 au lieu d'une liste vide | Cassant | Un client qui traitait `200` + `[]` comme « aucune réservation » voit maintenant une erreur ; de plus la ressource « liste » existe bien, 404 serait faux. |
 
 ---
 
